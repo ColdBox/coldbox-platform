@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Router.allowEventOverrides( false )` stops a client-supplied `url.event`/`form.event` from selecting the event to run when no route matches the request. It defaults to `true`, ColdBox's historical behavior, so upgrading changes nothing. Set it to `false` once your routes cover every URL you intend to serve, and an unrouted `?event=`/`event` field is ignored instead of executed, closing off direct, unrouted `handler.action` execution as an attack surface.
+
 ### Fixed
 
 - `COLDBOX-1468` The `toAi()` routes (`/invoke`, `/stream`, `/batch`) answered HTTP 500 when the request had no body or the body was not a JSON object. They now answer 400 with `{ "error": true, "message": "The request body must be a JSON object" }` for a missing body, invalid JSON, a JSON array or a JSON string.

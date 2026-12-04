@@ -169,6 +169,15 @@ component extends="coldbox.system.web.services.BaseService" accessors="true" {
 			return;
 		}
 
+		// When event overrides are disallowed, a client-supplied url.event/form.event must not
+		// survive into the request: only a matched route below (or the application's configured
+		// default event, applied afterwards by the RequestService) may select the event. Clear
+		// it now, before route matching, so an unmatched request can never fall through to a
+		// client-chosen event instead of the default one.
+		if ( !variables.router.getAllowEventOverrides() ) {
+			structDelete( rc, variables.eventName );
+		}
+
 		// Clean incoming paths
 		var cleanedPaths = getCleanedPaths( rc, arguments.event );
 

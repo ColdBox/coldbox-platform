@@ -190,6 +190,8 @@ component
 		variables.baseUrl                 = "";
 		// Multi domain discovery on by default
 		variables.multiDomainDiscovery    = true;
+		// Allow a client-supplied event to run when no route matches, by default
+		variables.canOverrideEvent        = true;
 
 		return this;
 	}
@@ -2225,6 +2227,30 @@ component
 	}
 
 	/**
+	 * Allow or disallow a client-supplied `url.event`/`form.event` to select the event to run
+	 * when no route matches the request. Call this from your `Router.configure()`.
+	 * <pre>
+	 * // Only a matched route (or the configured default event) may select the event; an
+	 * // unrouted ?event= or event form field is ignored.
+	 * allowEventOverrides( false );
+	 * </pre>
+	 *
+	 * @allow The boolean toggle. Defaults to true, ColdBox's historical behavior.
+	 */
+	function allowEventOverrides( boolean allow = true ){
+		variables.canOverrideEvent = arguments.allow;
+		return this;
+	}
+
+	/**
+	 * Whether a client-supplied `url.event`/`form.event` may select the event to run when no
+	 * route matches the request. See `allowEventOverrides()` above.
+	 */
+	boolean function getAllowEventOverrides(){
+		return variables.canOverrideEvent;
+	}
+
+	/**
 	 * Prepends the route to the routing table. By default all routes are appended.
 	 * <pre>
 	 * route( "hello", "main.index" ).prepend();
@@ -3021,7 +3047,7 @@ component
 
 		// Inline response closure: resolves the server name and delegates to MCPRequestProcessor
 		var mcpResponseClosure = ( event, rc, prc ) => {
-			var resolvedServerName                              = rc.keyExists( "mcpServer" ) ? rc.mcpServer : serverName
+			var resolvedServerName = rc.keyExists( "mcpServer" ) ? rc.mcpServer : serverName
 			return bxModules.bxai.models.mcp.MCPRequestProcessor::processHttp( resolvedServerName );
 		};
 
