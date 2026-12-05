@@ -966,7 +966,7 @@ component accessors="true" {
 		}
 
 		if ( variables.delay > 0 ) {
-			setNextRunTime();
+			setNextRunTime( initial = true );
 		}
 
 		return this;
@@ -1008,7 +1008,7 @@ component accessors="true" {
 		variables.period   = arguments.period;
 		variables.timeUnit = arguments.timeUnit;
 
-		setNextRunTime();
+		setNextRunTime( initial = true );
 
 		return this;
 	}
@@ -1599,8 +1599,12 @@ component accessors="true" {
 
 	/**
 	 * This method is called to set the next run time of the task based on the timeUnit and period.
+	 *
+	 * @initial True when the task is being configured with delay() or every(): the first run is then the
+	 *          initial delay from now, whatever order the two were called in. False when a run tick calls it:
+	 *          the next run is then one period after this one.
 	 */
-	private function setNextRunTime(){
+	private function setNextRunTime( boolean initial = false ){
 		var initialNextRun = "";
 		var nextRun        = getJavaNow();
 
@@ -1645,7 +1649,7 @@ component accessors="true" {
 		}
 
 		// Add in the delay ONLY if it's the initial next run
-		if ( variables.delay > 0 && !len( variables.stats.nextRun ) ) {
+		if ( variables.delay > 0 && ( arguments.initial || !len( variables.stats.nextRun ) ) ) {
 			nextRun = DateTimeHelper.dateTimeAdd(
 				target  : nextRun,
 				amount  : variables.delay,
@@ -1654,7 +1658,7 @@ component accessors="true" {
 		}
 		// If we have run this task already and have already a task run
 		// then calculate it via the period and timeUnit
-		else if ( len( initialNextRun ) ) {
+		else if ( len( initialNextRun ) && !arguments.initial ) {
 			// Calculate the amount of time to add to the next run time based on period or the spaced delay
 			// Which is what the task operates on, either one.
 			var amount = variables.spacedDelay != 0 ? variables.spacedDelay : variables.period;
