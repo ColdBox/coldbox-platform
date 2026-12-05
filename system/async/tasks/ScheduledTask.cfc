@@ -1328,12 +1328,7 @@ component accessors="true" {
 
 		// The first tick is the next time of that date, then it repeats every day
 		var now = getJavaNow();
-		setInitialDelayPeriodAndTimeUnit(
-			now,
-			nextAnnualRun( now ),
-			"days",
-			1
-		);
+		setInitialDelayPeriodAndTimeUnit( now, nextAnnualRun( now ), "days", 1 );
 
 		return this;
 	}
