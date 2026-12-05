@@ -834,28 +834,24 @@ component accessors="true" {
 	 * @return A ScheduledFuture from where you can monitor the task, an empty ScheduledFuture if the task was not registered
 	 */
 	ScheduledFuture function start(){
-		// If we have a delay and a delayTimeUnit, then we need to compare to our
-		// current timeUnit and convert to support the delay
-		// ( only if our time unit is seconds , if not we disable the delay )
-		//
-		// TODO: We need to support other time units - this is a temporary fix
-		// for the previous issue where the delay and/or setting would replace
-		// the time setting of the task based on the order presented
+		// The executor takes one time unit for the delay and the period. If the delay was given in a
+		// different unit, convert everything to the finer of the two units, so the delay is kept and
+		// nothing is rounded away: delay( 10, "minutes" ).every( 1, "hours" ) => 600 and 3600 seconds.
 		if (
 			variables.delay > 0 &&
 			len( variables.delayTimeUnit ) &&
 			compare( variables.delayTimeUnit, variables.timeUnit ) neq 0 // not the same
 		) {
-			if ( variables.timeUnit != "seconds" ) {
-				variables.delay         = 0;
-				// reset the initial nextRunTime
-				variables.stats.nextRun = "";
-			} else {
-				variables.delay = variables.dateTimeHelper.timeUnitToSeconds(
-					variables.delay,
-					variables.delayTimeUnit
-				);
-			}
+			var delayUnit  = variables.timeUnitHelper.get( variables.delayTimeUnit );
+			var periodUnit = variables.timeUnitHelper.get( variables.timeUnit );
+			// The Java TimeUnit enum is ordered from nanoseconds up to days
+			var finestUnit = delayUnit.compareTo( periodUnit ) < 0 ? delayUnit : periodUnit;
+
+			variables.delay         = finestUnit.convert( javacast( "long", variables.delay ), delayUnit );
+			variables.period        = finestUnit.convert( javacast( "long", variables.period ), periodUnit );
+			variables.spacedDelay   = finestUnit.convert( javacast( "long", variables.spacedDelay ), periodUnit );
+			variables.timeUnit      = lCase( finestUnit.name() );
+			variables.delayTimeUnit = variables.timeUnit;
 		}
 
 		// If this is an interval-based (every()) task with an explicit daily start time and no
