@@ -229,6 +229,9 @@ component accessors="true" {
 		variables.noOverlaps       = false
 		// Constraints
 		variables.annually         = false
+		variables.annualMonth      = 0
+		variables.annualDay        = 0
+		variables.annualTime       = ""
 		variables.debug            = arguments.debug
 		variables.disabled         = false
 		variables.whenClosure      = ""
@@ -592,6 +595,14 @@ component accessors="true" {
 		if (
 			variables.dayOfTheWeek > 0 &&
 			now.getDayOfWeek().getValue() != variables.dayOfTheWeek
+		) {
+			return true;
+		}
+
+		// Do we have an annual constraint? Then only the configured month and day can run
+		if (
+			variables.annually &&
+			( now.getMonthValue() != variables.annualMonth || now.getDayOfMonth() != variables.annualDay )
 		) {
 			return true;
 		}
@@ -1266,30 +1277,71 @@ component accessors="true" {
 	){
 		debugLog( "everyYearOn", arguments );
 
-		// Validate time format
+		// Validate the date and time. Feb 29 is valid, it runs on the next leap year.
+		if ( arguments.month < 1 || arguments.month > 12 || arguments.month != int( arguments.month ) ) {
+			throw(
+				message = "Invalid month (#arguments.month#). The month is a whole number from 1 to 12",
+				type    = "InvalidDateException"
+			);
+		}
+		var daysInTheMonth = [ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 ][ arguments.month ];
+		if ( arguments.day < 1 || arguments.day > daysInTheMonth || arguments.day != int( arguments.day ) ) {
+			throw(
+				message = "Invalid day (#arguments.day#) for month #arguments.month#. The day is a whole number from 1 to #daysInTheMonth#",
+				type    = "InvalidDateException"
+			);
+		}
 		arguments.time = variables.dateTimeHelper.validateTime( arguments.time );
 
-		// Get times
-		var now     = getJavaNow();
-		var nextRun = now
-			// Specific month
-			.with( variables.dateTimeHelper.ChronoField.MONTH_OF_YEAR, javacast( "int", arguments.month ) )
-			// Specific day of the month
-			.with( variables.dateTimeHelper.ChronoField.DAY_OF_MONTH, javacast( "int", arguments.day ) )
-			// Midnight
-			.withHour( javacast( "int", getToken( arguments.time, 1, ":" ) ) )
-			.withMinute( javacast( "int", getToken( arguments.time, 2, ":" ) ) )
-			.withSecond( javacast( "int", 0 ) );
-		// If we passed it, then move to the next year
-		if ( now.compareTo( nextRun ) > 0 ) {
-			nextRun = nextRun.plusYears( javacast( "long", 1 ) );
-		}
-		// Set the initial delay, period, and time unit
-		setInitialDelayPeriodAndTimeUnit( now, nextRun, "days", 365 );
-		// Set constraints
-		variables.annually = true;
+		// Remember the date: the task ticks every day and only runs on it. A fixed period of 365 days
+		// would move the run one day earlier on the calendar after every leap year.
+		variables.annually    = true;
+		variables.annualMonth = arguments.month;
+		variables.annualDay   = arguments.day;
+		variables.annualTime  = arguments.time;
+
+		// The first tick is the next time of that date, then it repeats every day
+		var now = getJavaNow();
+		setInitialDelayPeriodAndTimeUnit( now, nextAnnualRun( now ), "days", 1 );
 
 		return this;
+	}
+
+	/**
+	 * Calculates the next date and time after the passed one that falls on the annual month, day and time
+	 * set with everyYearOn(). Feb 29 is skipped in years that are not leap years.
+	 *
+	 * @now The Java date time to count from
+	 *
+	 * @return The next annual run as a Java LocalDateTime
+	 */
+	private function nextAnnualRun( required now ){
+		var jLocalDateTime = createObject( "java", "java.time.LocalDateTime" );
+		var jYear          = createObject( "java", "java.time.Year" );
+		var thisYear       = arguments.now.getYear();
+
+		// A leap day is at most 8 years away, so a few years always find one
+		for ( var i = 0; i <= 9; i++ ) {
+			var candidateYear = thisYear + i;
+			if (
+				variables.annualMonth == 2 &&
+				variables.annualDay == 29 &&
+				!jYear.isLeap( javacast( "long", candidateYear ) )
+			) {
+				continue;
+			}
+			var candidate = jLocalDateTime.of(
+				javacast( "int", candidateYear ),
+				javacast( "int", variables.annualMonth ),
+				javacast( "int", variables.annualDay ),
+				javacast( "int", getToken( variables.annualTime, 1, ":" ) ),
+				javacast( "int", getToken( variables.annualTime, 2, ":" ) ),
+				javacast( "int", 0 )
+			);
+			if ( !candidate.isBefore( arguments.now ) ) {
+				return candidate;
+			}
+		}
 	}
 
 	/**
@@ -1543,13 +1595,14 @@ component accessors="true" {
 			}
 		);
 
-		// Get the duration time for the next run and delay accordingly
+		// Get the duration time for the next run and delay accordingly. Round the seconds up so the
+		// task never fires a fraction of a second early, which can be on the previous day.
+		var untilNextRun = variables.dateTimeHelper
+			.duration()
+			.getNative()
+			.between( arguments.now, arguments.nextRun );
 		this.delay(
-			variables.dateTimeHelper
-				.duration()
-				.getNative()
-				.between( arguments.now, arguments.nextRun )
-				.getSeconds(),
+			untilNextRun.getSeconds() + ( untilNextRun.getNano() > 0 ? 1 : 0 ),
 			"seconds",
 			true
 		);
@@ -1663,6 +1716,10 @@ component accessors="true" {
 				amount = 0;
 			}
 			nextRun = variables.dateTimeHelper.dateTimeAdd( nextRun, amount, variables.timeUnit );
+			// An annual task ticks every day, but it only runs on its date: report that date
+			if ( variables.annually ) {
+				nextRun = nextAnnualRun( getJavaNow() );
+			}
 		}
 
 		debugLog( "setNextRunTime-end", { nextRun : nextRun.toString() } );
