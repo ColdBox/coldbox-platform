@@ -990,7 +990,11 @@ component accessors="true" {
 	ScheduledTask function spacedDelay( numeric spacedDelay, timeUnit = "milliseconds" ){
 		debugLog( "spacedDelay", arguments );
 
-		validatePeriod( arguments.spacedDelay, arguments.timeUnit, true );
+		validatePeriod(
+			arguments.spacedDelay,
+			arguments.timeUnit,
+			true
+		);
 
 		variables.spacedDelay = arguments.spacedDelay;
 		variables.timeUnit    = arguments.timeUnit;
@@ -1015,8 +1019,7 @@ component accessors="true" {
 	 * @timeUnit  The time unit of the period
 	 * @allowZero Zero is allowed, as it means "none" for a spaced delay
 	 *
-	 * @throws InvalidPeriodException   When the period is not above zero (or negative for allowZero)
-	 * @throws InvalidTimeUnitException When the time unit is not one of the supported ones
+	 * @throws InvalidPeriodException When the period is not above zero (below zero for allowZero), or InvalidTimeUnitException when the unit is not supported
 	 */
 	private function validatePeriod(
 		required numeric period,

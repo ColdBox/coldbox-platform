@@ -53,19 +53,23 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 					} ).toThrow( "InvalidTimeUnitException" );
 				} );
 
-				it( "keeps accepting valid values, a zero delay and the singular unit names", function(){
-					var t = scheduler.task( "test" ).delay( 0, "seconds" ).every( 1, "minute" );
+				it( "keeps accepting a zero delay and the singular unit names", function(){
+					var t = scheduler.task( "test" ).delay( 0, "seconds" );
+					t.every( 1, "minute" );
 					expect( t.getPeriod() ).toBe( 1 );
 					expect( t.getDelay() ).toBe( 0 );
-					expect( scheduler.task( "b" ).spacedDelay( 0, "seconds" ).getSpacedDelay() ).toBe( 0 );
+				} );
+
+				it( "keeps accepting a zero spacedDelay()", function(){
+					var t = scheduler.task( "test" ).spacedDelay( 0, "seconds" );
+					expect( t.getSpacedDelay() ).toBe( 0 );
 				} );
 
 				it( "does not change a task when a value is rejected", function(){
 					var t = scheduler.task( "test" ).every( 5, "minutes" );
-					try {
+					expect( function(){
 						t.every( 0, "seconds" );
-					} catch ( InvalidPeriodException e ) {
-					}
+					} ).toThrow( "InvalidPeriodException" );
 					expect( t.getPeriod() ).toBe( 5 );
 					expect( t.getTimeUnit() ).toBe( "minutes" );
 				} );
