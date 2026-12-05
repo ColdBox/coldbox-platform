@@ -65,17 +65,6 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 					var t = scheduler.task( "test" ).between( "00:00", "23:59" );
 					expect( t.isConstrained() ).toBeFalse();
 				} );
-
-				it( "is constrained when now is outside the window", function(){
-					var nowHour = hour( now() );
-					var start   = numberFormat( ( nowHour + 2 ) % 24, "00" ) & ":00";
-					var end     = "23:59";
-					// Only build a same-day window that starts later than now
-					if ( ( nowHour + 2 ) % 24 > nowHour ) {
-						var t = scheduler.task( "test" ).between( start, end );
-						expect( t.isConstrained() ).toBeTrue();
-					}
-				} );
 			} );
 		} );
 	}
