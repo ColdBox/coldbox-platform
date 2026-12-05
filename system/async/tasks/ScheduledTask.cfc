@@ -1369,12 +1369,7 @@ component accessors="true" {
 
 		// The first tick is the next time of that date, then it repeats every day
 		var now = getJavaNow();
-		setInitialDelayPeriodAndTimeUnit(
-			now,
-			nextAnnualRun( now ),
-			"days",
-			1
-		);
+		setInitialDelayPeriodAndTimeUnit( now, nextAnnualRun( now ), "days", 1 );
 
 		return this;
 	}
@@ -1390,24 +1385,24 @@ component accessors="true" {
 	private function nextAnnualRun( required now ){
 		var jLocalDateTime = createObject( "java", "java.time.LocalDateTime" );
 		var jYear          = createObject( "java", "java.time.Year" );
-		var thisYear       = arguments.now.getYear();
+		var isLeapDay      = variables.annualMonth == 2 && variables.annualDay == 29;
+		var annualHour     = javacast( "int", getToken( variables.annualTime, 1, ":" ) );
+		var annualMinute   = javacast( "int", getToken( variables.annualTime, 2, ":" ) );
+		var firstYear      = arguments.now.getYear();
+		var candidate      = "";
 
 		// A leap day is at most 8 years away, so a few years always find one
-		for ( var i = 0; i <= 9; i++ ) {
-			var candidateYear = thisYear + i;
-			if (
-				variables.annualMonth == 2 &&
-				variables.annualDay == 29 &&
-				!jYear.isLeap( javacast( "long", candidateYear ) )
-			) {
+		for ( var year = firstYear; year <= firstYear + 9; year++ ) {
+			// Feb 29 only exists in a leap year
+			if ( isLeapDay && !jYear.isLeap( javacast( "long", year ) ) ) {
 				continue;
 			}
-			var candidate = jLocalDateTime.of(
-				javacast( "int", candidateYear ),
+			candidate = jLocalDateTime.of(
+				javacast( "int", year ),
 				javacast( "int", variables.annualMonth ),
 				javacast( "int", variables.annualDay ),
-				javacast( "int", getToken( variables.annualTime, 1, ":" ) ),
-				javacast( "int", getToken( variables.annualTime, 2, ":" ) ),
+				annualHour,
+				annualMinute,
 				javacast( "int", 0 )
 			);
 			if ( !candidate.isBefore( arguments.now ) ) {
@@ -1669,10 +1664,8 @@ component accessors="true" {
 
 		// Get the duration time for the next run and delay accordingly. Round the seconds up so the
 		// task never fires a fraction of a second early, which can be on the previous day.
-		var untilNextRun = variables.dateTimeHelper
-			.duration()
-			.getNative()
-			.between( arguments.now, arguments.nextRun );
+		var duration     = variables.dateTimeHelper.duration();
+		var untilNextRun = duration.getNative().between( arguments.now, arguments.nextRun );
 		this.delay(
 			untilNextRun.getSeconds() + ( untilNextRun.getNano() > 0 ? 1 : 0 ),
 			"seconds",
