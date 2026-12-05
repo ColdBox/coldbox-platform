@@ -21,7 +21,8 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 
 			describe( "can have a delay in a different time unit than its period (COLDBOX-1485)", function(){
 				it( "keeps a delay in a coarser unit than the period", function(){
-					var t = scheduler.task( "test" ).delay( 10, "minutes" ).every( 30, "seconds" );
+					var t = scheduler.task( "test" );
+					t.delay( 10, "minutes" ).every( 30, "seconds" );
 					t.start();
 					expect( t.getDelay() ).toBe( 600 );
 					expect( t.getPeriod() ).toBe( 30 );
@@ -29,7 +30,8 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "keeps a delay in a finer unit than the period", function(){
-					var t = scheduler.task( "test" ).delay( 10, "minutes" ).every( 1, "hours" );
+					var t = scheduler.task( "test" );
+					t.delay( 10, "minutes" ).every( 1, "hours" );
 					t.start();
 					expect( t.getDelay() ).toBe( 10 );
 					expect( t.getPeriod() ).toBe( 60 );
@@ -37,7 +39,8 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "does not round a short delay away when the period is long", function(){
-					var t = scheduler.task( "test" ).delay( 500, "milliseconds" ).every( 1, "hours" );
+					var t = scheduler.task( "test" );
+					t.delay( 500, "milliseconds" ).every( 1, "hours" );
 					t.start();
 					expect( t.getDelay() ).toBe( 500 );
 					expect( t.getPeriod() ).toBe( 3600000 );
@@ -45,11 +48,9 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "converts the spaced delay with the period", function(){
-					var t = scheduler
-						.task( "test" )
-						.delay( 10, "seconds" )
-						.every( 1, "minutes" )
-						.withNoOverlaps();
+					var t = scheduler.task( "test" );
+					t.delay( 10, "seconds" ).every( 1, "minutes" );
+					t.withNoOverlaps();
 					t.start();
 					expect( t.getDelay() ).toBe( 10 );
 					expect( t.getTimeUnit() ).toBe( "seconds" );
@@ -65,7 +66,8 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "leaves the delay alone when the units already match", function(){
-					var t = scheduler.task( "test" ).delay( 5, "minutes" ).every( 1, "minutes" );
+					var t = scheduler.task( "test" );
+					t.delay( 5, "minutes" ).every( 1, "minutes" );
 					t.start();
 					expect( t.getDelay() ).toBe( 5 );
 					expect( t.getPeriod() ).toBe( 1 );
