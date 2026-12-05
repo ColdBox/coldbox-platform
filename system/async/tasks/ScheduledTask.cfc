@@ -960,6 +960,15 @@ component accessors="true" {
 	){
 		debugLog( "delay", arguments );
 
+		// A delay can be zero but not negative, and its unit must be one we can schedule
+		if ( arguments.delay < 0 ) {
+			throw(
+				message = "Invalid delay (#arguments.delay#). The delay cannot be negative",
+				type    = "InvalidDelayException"
+			);
+		}
+		variables.timeUnitHelper.get( arguments.timeUnit );
+
 		if ( arguments.overwrites || !variables.delay ) {
 			variables.delay         = arguments.delay;
 			variables.delayTimeUnit = arguments.timeUnit;
@@ -981,6 +990,8 @@ component accessors="true" {
 	ScheduledTask function spacedDelay( numeric spacedDelay, timeUnit = "milliseconds" ){
 		debugLog( "spacedDelay", arguments );
 
+		validatePeriod( arguments.spacedDelay, arguments.timeUnit, true );
+
 		variables.spacedDelay = arguments.spacedDelay;
 		variables.timeUnit    = arguments.timeUnit;
 		return this;
@@ -997,6 +1008,31 @@ component accessors="true" {
 	}
 
 	/**
+	 * Validates the period of a frequency: it must be a number above zero, in a time unit we can schedule.
+	 * Zero or less would make the executor reject the task, or run it in a tight loop.
+	 *
+	 * @period    The period to validate
+	 * @timeUnit  The time unit of the period
+	 * @allowZero Zero is allowed, as it means "none" for a spaced delay
+	 *
+	 * @throws InvalidPeriodException   When the period is not above zero (or negative for allowZero)
+	 * @throws InvalidTimeUnitException When the time unit is not one of the supported ones
+	 */
+	private function validatePeriod(
+		required numeric period,
+		required string timeUnit,
+		boolean allowZero = false
+	){
+		if ( arguments.period < 0 || ( arguments.period == 0 && !arguments.allowZero ) ) {
+			throw(
+				message = "Invalid period (#arguments.period#). The period must be greater than zero",
+				type    = "InvalidPeriodException"
+			);
+		}
+		variables.timeUnitHelper.get( arguments.timeUnit );
+	}
+
+	/**
 	 * Run the task every custom period of execution
 	 *
 	 * @period   The period of execution
@@ -1004,6 +1040,8 @@ component accessors="true" {
 	 */
 	ScheduledTask function every( numeric period, timeUnit = "milliseconds" ){
 		debugLog( "every", arguments );
+
+		validatePeriod( arguments.period, arguments.timeUnit );
 
 		variables.period   = arguments.period;
 		variables.timeUnit = arguments.timeUnit;
