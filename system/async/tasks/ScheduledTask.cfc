@@ -1600,9 +1600,7 @@ component accessors="true" {
 	/**
 	 * This method is called to set the next run time of the task based on the timeUnit and period.
 	 *
-	 * @initial True when the task is being configured with delay() or every(): the first run is then the
-	 *          initial delay from now, whatever order the two were called in. False when a run tick calls it:
-	 *          the next run is then one period after this one.
+	 * @initial True when delay() or every() is configuring the task: the first run is then the initial delay from now, in any call order. False when a run tick calls it: the next run is one period after this one
 	 */
 	private function setNextRunTime( boolean initial = false ){
 		var initialNextRun = "";
