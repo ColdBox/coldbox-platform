@@ -146,6 +146,41 @@
 				} );
 			} );
 
+			it( "ignores a client-supplied event when the router's allowEventOverrides is false", function(){
+				var mockEvent = createMock( "coldbox.system.web.context.RequestContext" ).init(
+					controller = getController(),
+					properties = {
+						defaultLayout : "Main.cfm",
+						defaultView   : "",
+						eventName     : "event",
+						modules       : {}
+					}
+				);
+
+				routingService.$( "getCleanedPaths", { pathInfo : "/", scriptName : "", domain : "localhost" } );
+				// A bare "/" has no handler/action segments, so the real router's default
+				// convention route finds nothing here - exactly the request shape a client
+				// adds ?event=... to. findRoute() is left unstubbed (and so unaffected for
+				// later tests), since the real router already returns no match for it.
+
+				// Default behavior (allowEventOverrides: true): an unrouted client-supplied
+				// event is left alone.
+				mockEvent.getCollection().event = "users.setStatus";
+				routingService.requestCapture( mockEvent );
+				expect( mockEvent.getCollection().event ).toBe( "users.setStatus" );
+
+				// Turn overrides off on the router. requestCapture() reads this flag live,
+				// so no re-configuration of the routing service is needed.
+				routingService.getRouter().allowEventOverrides( false );
+
+				mockEvent.getCollection().event = "users.setStatus";
+				routingService.requestCapture( mockEvent );
+				expect( mockEvent.getCollection().keyExists( "event" ) ).toBeFalse();
+
+				// Restore, since routingService (and its router) is shared across this bundle's tests.
+				routingService.getRouter().allowEventOverrides( true );
+			} );
+
 			it( "can use a full event from the action block if no event or handler is defined", function(){
 				var mockEvent = createMock( "coldbox.system.web.context.RequestContext" ).init(
 					controller = getController(),
