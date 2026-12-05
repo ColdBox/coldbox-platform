@@ -510,8 +510,13 @@ component accessors="true" {
 	ScheduledTask function between( required string startTime, required string endTime ){
 		debugLog( "between" );
 
-		startOnTime( arguments.startTime );
-		endOnTime( arguments.endTime );
+		// Validate both ends together so replacing an existing window never compares against its old half
+		arguments.startTime = variables.dateTimeHelper.validateTime( arguments.startTime );
+		arguments.endTime   = variables.dateTimeHelper.validateTime( arguments.endTime );
+		validateTimeWindow( arguments.startTime, arguments.endTime );
+
+		variables.startTime = arguments.startTime;
+		variables.endTime   = arguments.endTime;
 		return this;
 	}
 
@@ -525,6 +530,7 @@ component accessors="true" {
 
 		// Validate time format
 		arguments.time = variables.dateTimeHelper.validateTime( arguments.time );
+		validateTimeWindow( arguments.time, variables.endTime );
 
 		variables.startTime = arguments.time;
 		return this;
@@ -540,9 +546,33 @@ component accessors="true" {
 
 		// Validate time format
 		arguments.time = variables.dateTimeHelper.validateTime( arguments.time );
+		validateTimeWindow( variables.startTime, arguments.time );
 
 		variables.endTime = arguments.time;
 		return this;
+	}
+
+	/**
+	 * A time window runs from its start to its end on the same day. A window that ends before it starts
+	 * can never match, so the task would silently never run: reject it when it is configured.
+	 *
+	 * @start The validated start time (HH:mm), empty if there is none
+	 * @end   The validated end time (HH:mm), empty if there is none
+	 *
+	 * @throws InvalidTimeWindowException When both times are set and the end is before the start
+	 */
+	private function validateTimeWindow( required string start, required string end ){
+		if ( !len( arguments.start ) || !len( arguments.end ) ) {
+			return;
+		}
+
+		// Both are zero padded HH:mm, so a text compare orders them
+		if ( compare( arguments.end, arguments.start ) < 0 ) {
+			throw(
+				message = "The start time [#arguments.start#] must be before the end time [#arguments.end#]. Overnight windows are not supported; use two tasks or a cron-style schedule",
+				type    = "InvalidTimeWindowException"
+			);
+		}
 	}
 
 	/**
@@ -815,28 +845,24 @@ component accessors="true" {
 	 * @return A ScheduledFuture from where you can monitor the task, an empty ScheduledFuture if the task was not registered
 	 */
 	ScheduledFuture function start(){
-		// If we have a delay and a delayTimeUnit, then we need to compare to our
-		// current timeUnit and convert to support the delay
-		// ( only if our time unit is seconds , if not we disable the delay )
-		//
-		// TODO: We need to support other time units - this is a temporary fix
-		// for the previous issue where the delay and/or setting would replace
-		// the time setting of the task based on the order presented
+		// The executor takes one time unit for the delay and the period. If the delay was given in a
+		// different unit, convert everything to the finer of the two units, so the delay is kept and
+		// nothing is rounded away: delay( 10, "minutes" ).every( 1, "hours" ) => 600 and 3600 seconds.
 		if (
 			variables.delay > 0 &&
 			len( variables.delayTimeUnit ) &&
 			compare( variables.delayTimeUnit, variables.timeUnit ) neq 0 // not the same
 		) {
-			if ( variables.timeUnit != "seconds" ) {
-				variables.delay         = 0;
-				// reset the initial nextRunTime
-				variables.stats.nextRun = "";
-			} else {
-				variables.delay = variables.dateTimeHelper.timeUnitToSeconds(
-					variables.delay,
-					variables.delayTimeUnit
-				);
-			}
+			var delayUnit  = variables.timeUnitHelper.get( variables.delayTimeUnit );
+			var periodUnit = variables.timeUnitHelper.get( variables.timeUnit );
+			// The Java TimeUnit enum is ordered from nanoseconds up to days
+			var finestUnit = delayUnit.compareTo( periodUnit ) < 0 ? delayUnit : periodUnit;
+
+			variables.delay         = finestUnit.convert( javacast( "long", variables.delay ), delayUnit );
+			variables.period        = finestUnit.convert( javacast( "long", variables.period ), periodUnit );
+			variables.spacedDelay   = finestUnit.convert( javacast( "long", variables.spacedDelay ), periodUnit );
+			variables.timeUnit      = lCase( finestUnit.name() );
+			variables.delayTimeUnit = variables.timeUnit;
 		}
 
 		// If this is an interval-based (every()) task with an explicit daily start time and no
@@ -977,7 +1003,7 @@ component accessors="true" {
 		}
 
 		if ( variables.delay > 0 ) {
-			setNextRunTime();
+			setNextRunTime( initial = true );
 		}
 
 		return this;
@@ -1019,7 +1045,7 @@ component accessors="true" {
 		variables.period   = arguments.period;
 		variables.timeUnit = arguments.timeUnit;
 
-		setNextRunTime();
+		setNextRunTime( initial = true );
 
 		return this;
 	}
@@ -1657,8 +1683,10 @@ component accessors="true" {
 
 	/**
 	 * This method is called to set the next run time of the task based on the timeUnit and period.
+	 *
+	 * @initial True when delay() or every() is configuring the task: the first run is then the initial delay from now, in any call order. False when a run tick calls it: the next run is one period after this one
 	 */
-	private function setNextRunTime(){
+	private function setNextRunTime( boolean initial = false ){
 		var initialNextRun = "";
 		var nextRun        = getJavaNow();
 
@@ -1703,7 +1731,7 @@ component accessors="true" {
 		}
 
 		// Add in the delay ONLY if it's the initial next run
-		if ( variables.delay > 0 && !len( variables.stats.nextRun ) ) {
+		if ( variables.delay > 0 && ( arguments.initial || !len( variables.stats.nextRun ) ) ) {
 			nextRun = DateTimeHelper.dateTimeAdd(
 				target  : nextRun,
 				amount  : variables.delay,
@@ -1712,7 +1740,7 @@ component accessors="true" {
 		}
 		// If we have run this task already and have already a task run
 		// then calculate it via the period and timeUnit
-		else if ( len( initialNextRun ) ) {
+		else if ( len( initialNextRun ) && !arguments.initial ) {
 			// Calculate the amount of time to add to the next run time based on period or the spaced delay
 			// Which is what the task operates on, either one.
 			var amount = variables.spacedDelay != 0 ? variables.spacedDelay : variables.period;
