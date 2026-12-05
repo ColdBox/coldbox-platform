@@ -32,15 +32,18 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 			it( "replaces a task registered under an existing name (COLDBOX-1489)", function(){
 				scheduler.task( "dup" ).setMetaKey( "id", "first" );
 				scheduler.task( "dup" ).setMetaKey( "id", "second" );
+				var record = scheduler.getTaskRecord( "dup" );
 				expect( scheduler.getRegisteredTasks() ).toHaveLength( 1 );
-				expect( scheduler.getTaskRecord( "dup" ).task.getMeta().id ).toBe( "second" );
+				expect( record.task.getMeta().id ).toBe( "second" );
 			} );
 
 			it( "cancels the replaced task when it was already scheduled (COLDBOX-1489)", function(){
 				try {
-					var first = scheduler.task( "dup" ).call( function(){
+					var first = scheduler.task( "dup" );
+					first.call( function(){
 						return 1;
-					} ).every( 1, "hours" ).delay( 1, "hours" );
+					} );
+					first.every( 1, "hours" ).delay( 1, "hours" );
 					scheduler.startupTask( "dup" );
 					var future = scheduler.getTaskRecord( "dup" ).future;
 					expect( future.isCancelled() ).toBeFalse();
