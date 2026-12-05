@@ -169,13 +169,14 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 
 				it( "can register everyYear()", function(){
 					var t = scheduler.task( "test" ).everyYear();
-					expect( t.getPeriod() ).toBe( 31536000 );
+					// It ticks daily and runs only on its date, so leap years do not move it
+					expect( t.getPeriod() ).toBe( 86400 );
 					expect( t.getTimeUnit() ).toBe( "seconds" );
 				} );
 
 				it( "can register everyYearOn()", function(){
 					var t = scheduler.task( "test" ).everyYearOn( 4, 15, "09:00" );
-					expect( t.getPeriod() ).toBe( 31536000 );
+					expect( t.getPeriod() ).toBe( 86400 );
 					expect( t.getTimeUnit() ).toBe( "seconds" );
 				} );
 
