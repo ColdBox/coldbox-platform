@@ -364,8 +364,30 @@ component accessors="true" singleton {
 	 * @debug Add debugging logs to System out, disabled by default in coldbox.system.async.tasks.ScheduledTask
 	 *
 	 * @return a ScheduledTask object so you can work on the registration of the task
+	 *
+	 * @throws InvalidTaskNameException When the name is empty. A task registered under an existing name replaces it.
 	 */
 	ScheduledTask function task( required name, boolean debug = false ){
+		// A task is looked up, logged and reported by its name
+		if ( !len( trim( arguments.name ) ) ) {
+			throw(
+				type    = "InvalidTaskNameException",
+				message = "A scheduled task needs a name, but scheduler (#getName()#) was given an empty one"
+			);
+		}
+
+		// Two tasks cannot share a name. Keep the new one and stop the old one: left alone, it would
+		// keep running with nothing referencing it.
+		if ( variables.tasks.keyExists( arguments.name ) ) {
+			variables.asyncManager.err(
+				"! Scheduler (#getName()#) already had a task named (#arguments.name#): the new task replaces it"
+			)
+			var replaced = variables.tasks[ arguments.name ]
+			if ( isObject( replaced.future ) ) {
+				replaced.future.cancel( false )
+			}
+		}
+
 		// Create task with custom name
 		var oTask = variables.executor
 			// Give me the task broda!
