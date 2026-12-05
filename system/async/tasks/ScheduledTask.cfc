@@ -507,8 +507,13 @@ component accessors="true" {
 	ScheduledTask function between( required string startTime, required string endTime ){
 		debugLog( "between" );
 
-		startOnTime( arguments.startTime );
-		endOnTime( arguments.endTime );
+		// Validate both ends together so replacing an existing window never compares against its old half
+		arguments.startTime = variables.dateTimeHelper.validateTime( arguments.startTime );
+		arguments.endTime   = variables.dateTimeHelper.validateTime( arguments.endTime );
+		validateTimeWindow( arguments.startTime, arguments.endTime );
+
+		variables.startTime = arguments.startTime;
+		variables.endTime   = arguments.endTime;
 		return this;
 	}
 
@@ -522,6 +527,7 @@ component accessors="true" {
 
 		// Validate time format
 		arguments.time = variables.dateTimeHelper.validateTime( arguments.time );
+		validateTimeWindow( arguments.time, variables.endTime );
 
 		variables.startTime = arguments.time;
 		return this;
@@ -537,9 +543,33 @@ component accessors="true" {
 
 		// Validate time format
 		arguments.time = variables.dateTimeHelper.validateTime( arguments.time );
+		validateTimeWindow( variables.startTime, arguments.time );
 
 		variables.endTime = arguments.time;
 		return this;
+	}
+
+	/**
+	 * A time window runs from its start to its end on the same day. A window that ends before it starts
+	 * can never match, so the task would silently never run: reject it when it is configured.
+	 *
+	 * @start The validated start time (HH:mm), empty if there is none
+	 * @end   The validated end time (HH:mm), empty if there is none
+	 *
+	 * @throws InvalidTimeWindowException When both times are set and the end is before the start
+	 */
+	private function validateTimeWindow( required string start, required string end ){
+		if ( !len( arguments.start ) || !len( arguments.end ) ) {
+			return;
+		}
+
+		// Both are zero padded HH:mm, so a text compare orders them
+		if ( compare( arguments.end, arguments.start ) < 0 ) {
+			throw(
+				message = "The start time [#arguments.start#] must be before the end time [#arguments.end#]. Overnight windows are not supported; use two tasks or a cron-style schedule",
+				type    = "InvalidTimeWindowException"
+			);
+		}
 	}
 
 	/**
