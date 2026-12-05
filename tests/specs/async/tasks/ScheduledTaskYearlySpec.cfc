@@ -55,8 +55,9 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "starts on the next time of the date", function(){
-					var t    = scheduler.task( "test" ).everyYearOn( 6, 15, "08:30" );
-					var next = createObject( "java", "java.time.LocalDateTime" ).parse( t.getStats().nextRun );
+					var t     = scheduler.task( "test" ).everyYearOn( 6, 15, "08:30" );
+					var stats = t.getStats();
+					var next  = createObject( "java", "java.time.LocalDateTime" ).parse( stats.nextRun );
 					expect( next.getMonthValue() ).toBe( 6 );
 					expect( next.getDayOfMonth() ).toBe( 15 );
 					expect( next.getHour() ).toBe( 8 );
@@ -65,34 +66,46 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 
 				it( "accepts Feb 29 and starts on a leap day", function(){
-					var t    = scheduler.task( "test" ).everyYearOn( 2, 29 );
-					var next = createObject( "java", "java.time.LocalDateTime" ).parse( t.getStats().nextRun );
+					var t     = scheduler.task( "test" ).everyYearOn( 2, 29 );
+					var stats = t.getStats();
+					var next  = createObject( "java", "java.time.LocalDateTime" ).parse( stats.nextRun );
+					var jYear = createObject( "java", "java.time.Year" );
 					expect( next.getMonthValue() ).toBe( 2 );
 					expect( next.getDayOfMonth() ).toBe( 29 );
-					expect( createObject( "java", "java.time.Year" ).isLeap( javacast( "long", next.getYear() ) ) ).toBeTrue();
+					expect( jYear.isLeap( javacast( "long", next.getYear() ) ) ).toBeTrue();
 				} );
 
-				it( "is constrained on every other day than its date", function(){
+				it( "is not constrained on its own date", function(){
+					var today = scheduler.task( "a" ).getJavaNow();
+					var month = today.getMonthValue();
+					var day   = today.getDayOfMonth();
+					var t     = scheduler.task( "b" ).everyYearOn( month, day );
+					expect( t.isConstrained() ).toBeFalse();
+				} );
+
+				it( "is constrained on any other day", function(){
 					var today    = scheduler.task( "a" ).getJavaNow();
 					var tomorrow = today.plusDays( javacast( "long", 1 ) );
-					var onToday  = scheduler.task( "b" ).everyYearOn( today.getMonthValue(), today.getDayOfMonth() );
-					var onTmrw   = scheduler.task( "c" ).everyYearOn( tomorrow.getMonthValue(), tomorrow.getDayOfMonth() );
-					expect( onToday.isConstrained() ).toBeFalse();
-					expect( onTmrw.isConstrained() ).toBeTrue();
+					var month    = tomorrow.getMonthValue();
+					var day      = tomorrow.getDayOfMonth();
+					var t        = scheduler.task( "b" ).everyYearOn( month, day );
+					expect( t.isConstrained() ).toBeTrue();
 				} );
 
 				it( "reports the next date after a run, not the next tick", function(){
 					var today = scheduler.task( "a" ).getJavaNow();
-					var t     = scheduler
-						.task( "test" )
-						.call( function(){
-							return 1;
-						} )
-						.everyYearOn( today.getMonthValue(), today.getDayOfMonth() );
+					var month = today.getMonthValue();
+					var day   = today.getDayOfMonth();
+					var t     = scheduler.task( "test" );
+					t.call( function(){
+						return 1;
+					} );
+					t.everyYearOn( month, day );
 					t.run();
-					var next = createObject( "java", "java.time.LocalDateTime" ).parse( t.getStats().nextRun );
-					expect( next.getMonthValue() ).toBe( today.getMonthValue() );
-					expect( next.getDayOfMonth() ).toBe( today.getDayOfMonth() );
+					var stats = t.getStats();
+					var next  = createObject( "java", "java.time.LocalDateTime" ).parse( stats.nextRun );
+					expect( next.getMonthValue() ).toBe( month );
+					expect( next.getDayOfMonth() ).toBe( day );
 					expect( next.getYear() ).toBe( today.getYear() + 1 );
 				} );
 			} );

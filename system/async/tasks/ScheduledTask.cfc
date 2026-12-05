@@ -1284,7 +1284,7 @@ component accessors="true" {
 				type    = "InvalidDateException"
 			);
 		}
-		var daysInTheMonth = [ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 ][ arguments.month ];
+		var daysInTheMonth = listGetAt( "31,29,31,30,31,30,31,31,30,31,30,31", arguments.month );
 		if ( arguments.day < 1 || arguments.day > daysInTheMonth || arguments.day != int( arguments.day ) ) {
 			throw(
 				message = "Invalid day (#arguments.day#) for month #arguments.month#. The day is a whole number from 1 to #daysInTheMonth#",
@@ -1302,7 +1302,12 @@ component accessors="true" {
 
 		// The first tick is the next time of that date, then it repeats every day
 		var now = getJavaNow();
-		setInitialDelayPeriodAndTimeUnit( now, nextAnnualRun( now ), "days", 1 );
+		setInitialDelayPeriodAndTimeUnit(
+			now,
+			nextAnnualRun( now ),
+			"days",
+			1
+		);
 
 		return this;
 	}
