@@ -203,6 +203,18 @@ component accessors="true" singleton {
 			return taskRecord
 		}
 
+		// Without something to call, every run would fail with no useful message. Say so now, and keep
+		// starting the scheduler's other tasks.
+		var callable = taskRecord.task.getTask()
+		if ( isSimpleValue( callable ) && !len( callable ) ) {
+			taskRecord.error        = true
+			taskRecord.errorMessage = "Task (#taskRecord.task.getName()#) has no callable. Register a closure, function or object with call() before starting it"
+			variables.asyncManager.err(
+				"X Scheduler (#getName()#) cannot schedule task (#taskRecord.task.getName()#) => #taskRecord.errorMessage#"
+			)
+			return taskRecord
+		}
+
 		// Send it off for scheduling
 		try {
 			taskRecord.future      = taskRecord.task.start()
