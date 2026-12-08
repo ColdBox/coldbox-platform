@@ -46,6 +46,48 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				expect( timeValue ).toBe( "11:00" );
 			} );
 
+			it( "can get the first business day of the month as the first weekday", function(){
+				// Month starts Mon..Fri => the 1st, Saturday => Monday the 3rd, Sunday => Monday the 2nd
+				var cases = [
+					{ now : "2025-09-15 10:30:00", expected : "2025-09-01" },
+					{ now : "2026-12-08 10:30:00", expected : "2026-12-01" },
+					{ now : "2025-10-20 10:30:00", expected : "2025-10-01" },
+					{ now : "2026-01-20 10:30:00", expected : "2026-01-01" },
+					{ now : "2025-08-20 10:30:00", expected : "2025-08-01" },
+					{ now : "2025-03-20 10:30:00", expected : "2025-03-03" },
+					{ now : "2025-06-20 10:30:00", expected : "2025-06-02" }
+				];
+				cases.each( function( c ){
+					var result = dateTimeHelper.getFirstBusinessDayOfTheMonth(
+						now      = createODBCDateTime( c.now ),
+						timezone = "UTC"
+					);
+					expect( result.toLocalDate().toString() ).toBe( c.expected, c.now );
+				} );
+			} );
+
+			it( "keeps the requested time and can add a month for the first business day", function(){
+				// March 2025 starts on a Saturday
+				var result = dateTimeHelper.getFirstBusinessDayOfTheMonth(
+					time     = "09:15",
+					addMonth = true,
+					now      = createODBCDateTime( "2025-02-10 12:00:45" ),
+					timezone = "UTC"
+				);
+				expect( result.toLocalDate().toString() ).toBe( "2025-03-03" );
+				expect( result.getHour() ).toBe( 9 );
+				expect( result.getMinute() ).toBe( 15 );
+				expect( result.getSecond() ).toBe( 0 );
+			} );
+
+			it( "clamps the next day of month occurrence to Feb 28 in a non leap year", function(){
+				var feb = createODBCDateTime( "2025-02-03 12:00:00" );
+				[ 29, 30, 31 ].each( function( day ){
+					var result = dateTimeHelper.getNextDayOfMonthOccurrence( day = day, now = feb, timezone = "UTC" );
+					expect( result.toLocalDate().toString() ).toBe( "2025-02-28" );
+				} );
+			} );
+
 			it( "can get the next day of month occurrence, clamping to the last day when it doesn't exist", function(){
 				// April only has 30 days
 				var aprilFirst = createODBCDateTime( "2024-04-01 00:00:00" );
