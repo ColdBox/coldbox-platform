@@ -83,7 +83,11 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 			it( "clamps the next day of month occurrence to Feb 28 in a non leap year", function(){
 				var feb = createODBCDateTime( "2025-02-03 12:00:00" );
 				[ 29, 30, 31 ].each( function( day ){
-					var result = dateTimeHelper.getNextDayOfMonthOccurrence( day = day, now = feb, timezone = "UTC" );
+					var result = dateTimeHelper.getNextDayOfMonthOccurrence(
+						day      = day,
+						now      = feb,
+						timezone = "UTC"
+					);
 					expect( result.toLocalDate().toString() ).toBe( "2025-02-28" );
 				} );
 			} );
