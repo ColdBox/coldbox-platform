@@ -226,21 +226,30 @@ component singleton {
 		date now         = now(),
 		string timezone  = getSystemTimezoneAsString()
 	){
-		// Get the last day of the month
-		return toLocalDateTime(
+		// Get the first day of the month
+		var firstDay = toLocalDateTime(
 			arguments.addMonth ? dateAdd( "m", 1, arguments.now ) : arguments.now,
 			arguments.timezone
-		)
-			// First business day of the month
-			.with(
-				createObject( "java", "java.time.temporal.TemporalAdjusters" ).firstInMonth(
-					createObject( "java", "java.time.DayOfWeek" ).MONDAY
-				)
-			)
+		).with( createObject( "java", "java.time.temporal.TemporalAdjusters" ).firstDayOfMonth() )
 			// Specific Time
 			.withHour( javacast( "int", getToken( arguments.time, 1, ":" ) ) )
 			.withMinute( javacast( "int", getToken( arguments.time, 2, ":" ) ) )
 			.withSecond( javacast( "int", 0 ) );
+		// First business day is the first weekday (Mon-Fri): move off the weekend
+		switch ( firstDay.getDayOfWeek().getValue() ) {
+			// Sunday + 1 day
+			case 7: {
+				firstDay = firstDay.plusDays( javacast( "long", 1 ) );
+				break;
+			}
+			// Saturday + 2 days
+			case 6: {
+				firstDay = firstDay.plusDays( javacast( "long", 2 ) );
+				break;
+			}
+		}
+
+		return firstDay;
 	}
 
 	/**
