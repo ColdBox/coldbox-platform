@@ -91,7 +91,7 @@ jobs:
           markdownlint changelog.md --fix
 
           # Startup the server for API Docs mostly.
-          box server start serverConfigFile="server-lucee@5.json" --debug
+          box server start serverConfigFile="server-lucee@6.json" --debug
 
           # Run the task
           box task run build/Build.cfc run ${{ env.COLDBOX_VERSION }} ${{ github.run_number }} ${{ env.BRANCH }}

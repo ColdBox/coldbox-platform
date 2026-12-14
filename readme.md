@@ -252,7 +252,7 @@ ColdBox follows a predictable release cycle with extensive support:
 **ColdFusion/CFML**
 
 - Adobe ColdFusion 2023+
-- Lucee 5.0+
+- Lucee 6.0+
 - Legacy application support
 
 ## 🤝 Contributing & Community

@@ -198,10 +198,10 @@ BoxLang is the recommended language for new projects due to its modern design, e
 
 ### Engine Compatibility
 
-Framework supports BoxLang, Lucee 5+, and Adobe ColdFusion 2023+. Use engine-specific server configs:
+Framework supports BoxLang, Lucee 6+, and Adobe ColdFusion 2023+. Use engine-specific server configs:
 - `server-boxlang@1.json` - BoxLang development (port 8599, debug enabled)
 - `server-boxlang-cfml@1.json` - BoxLang with CFML compatibility
-- `server-lucee@5.json` - Lucee CFML engine
+- `server-lucee@6.json` - Lucee CFML engine
 - `server-adobe@2023.json` - Adobe ColdFusion
 
 Key consideration: BoxLang requires `enableNullSupport` in Application.cfc/bx for full null handling.

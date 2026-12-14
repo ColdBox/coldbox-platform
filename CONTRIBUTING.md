@@ -65,7 +65,7 @@ We have added all the necessary information for you to develop on ColdBox in our
 
 Please make sure your code runs on the following CFML Engines:
 
-- Lucee 5+
+- Lucee 6+
 - Adobe ColdFusion 2018+
 
 ## Coding Styles + Formatting

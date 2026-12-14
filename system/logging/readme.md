@@ -218,7 +218,7 @@ LogBox provides a comprehensive logging architecture:
 **CFML Support**
 
 - Adobe ColdFusion 2023+
-- Lucee 5.0+
+- Lucee 6.0+
 - Legacy application support
 
 ## 📚 Documentation

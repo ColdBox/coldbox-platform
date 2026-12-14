@@ -52,7 +52,7 @@ Startup the test server via the following command: `box server start` in the roo
 
 We deliver the capabilities for you to test the following engines:
 
-* Lucee 5
+* Lucee 6+
 * ACF 2018
 * ACF 2021
 
