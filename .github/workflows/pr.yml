@@ -1,21 +1,14 @@
 name: Pull Requests
 
 on:
-  push:
-    branches-ignore:
-      - "main"
-      - "master"
-      - "development"
-      - "releases/**"
   pull_request:
     branches:
       - development
       - "releases/**"
 
-# Branches in this repo with an open PR fire both `push` and `pull_request`;
-# share one group per branch so the duplicate run is cancelled.
+# One run per PR: a new push to the PR cancels the run still in progress
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
