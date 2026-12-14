@@ -385,7 +385,8 @@ component serializable="false" accessors="true" {
 	 * Autowire the proxy on creation. This references the super class only, we use cgi information to get the actual proxy component path
 	 */
 	private function selfAutoWire(){
-		var scriptName = CGI.SCRIPT_NAME
+		// Threads without a request (scheduled tasks, async workers) have no CGI scope: nothing to autowire
+		var scriptName = isDefined( "cgi" ) ? CGI.SCRIPT_NAME : ""
 		var extension  = listLast( scriptName, "." )
 
 		// Only process cfc or bx extensions and if ColdBox is available, else ignore and let the engine handle it as a normal cfc request
