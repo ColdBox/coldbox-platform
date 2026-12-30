@@ -56,6 +56,9 @@ component accessors="true" {
 	function startup( boolean force = false ){
 		// Return back if it's already running and not forcing
 		if ( isRunning() && !arguments.force ) {
+			// Re-register the module engine mappings on every request. Module mappings are runtime
+			// engine registrations, so they must be applied to each request that uses this app.
+			application.cbController.getModuleService().loadMappings();
 			return application.cbController;
 		}
 
