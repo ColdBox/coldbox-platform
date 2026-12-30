@@ -27,10 +27,11 @@ component extends="Executor" accessors="true" singleton {
 	 * is a ScheduledFuture.  Periodic tasks do NOT return a result, while normal delayed
 	 * tasks can.
 	 *
-	 * @task     The runnable task closure/lambda/cfc
-	 * @delay    The time to delay the first execution
-	 * @timeUnit The time unit to use, available units are: days, hours, microseconds, milliseconds, minutes, nanoseconds, and seconds. The default is milliseconds
-	 * @method   The default method to execute if the runnable is a CFC, defaults to `run()`
+	 * @task           The runnable task closure/lambda/cfc
+	 * @delay          The time to delay the first execution
+	 * @timeUnit       The time unit to use, available units are: days, hours, microseconds, milliseconds, minutes, nanoseconds, and seconds. The default is milliseconds
+	 * @method         The default method to execute if the runnable is a CFC, defaults to `run()`
+	 * @loadAppContext Load the CFML App contexts or not for this task, defaults to the executor's value
 	 *
 	 * @return ScheduledFuture representing pending completion of the task and whose get() method will return null upon completion
 	 *
@@ -38,9 +39,10 @@ component extends="Executor" accessors="true" singleton {
 	 */
 	ScheduledFuture function schedule(
 		required task,
-		numeric delay = 0,
-		timeUnit      = "milliseconds",
-		method        = "run"
+		numeric delay          = 0,
+		timeUnit               = "milliseconds",
+		method                 = "run",
+		boolean loadAppContext = variables.loadAppContext
 	){
 		// build out the java callable
 		var jCallable = createDynamicProxy(
@@ -48,7 +50,7 @@ component extends="Executor" accessors="true" singleton {
 				supplier       = arguments.task,
 				method         = arguments.method,
 				debug          = variables.debug,
-				loadAppContext = variables.loadAppContext
+				loadAppContext = arguments.loadAppContext
 			),
 			[ "java.util.concurrent.Callable" ]
 		);

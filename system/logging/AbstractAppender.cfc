@@ -76,6 +76,10 @@ component accessors="true" {
 	// Java System
 	variables.system = createObject( "java", "java.lang.System" );
 
+	// Load the application context into the log listener thread? Appenders that do not need the
+	// application (scopes, mappings, datasources) set this to false, so starting the listener is cheap.
+	variables.loadAppContext = true
+
 	/****************************************************************
 	 * Methods *
 	 ****************************************************************/
@@ -321,7 +325,7 @@ component accessors="true" {
 							.schedule(
 								task           = this,
 								method         = "runLogListener",
-								loadAppContext = false
+								loadAppContext = variables.loadAppContext
 							);
 
 						// Mark listener as activated

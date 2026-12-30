@@ -37,6 +37,9 @@ component accessors="true" extends="coldbox.system.logging.AbstractAppender" {
 	){
 		super.init( argumentCollection = arguments );
 
+		// Writing to a file does not need the application
+		variables.loadAppContext = false
+
 		// Setup Properties
 		if ( NOT propertyExists( "filepath" ) ) {
 			throw( message = "Filepath property not defined", type = "FileAppender.PropertyNotFound" );

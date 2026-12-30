@@ -24,6 +24,9 @@ component accessors="true" extends="coldbox.system.logging.AbstractAppender" {
 	){
 		super.init( argumentCollection = arguments );
 
+		// Printing to the console does not need the application
+		variables.loadAppContext = false
+
 		// Output Streams
 		variables.stdout = createObject( "java", "java.lang.System" ).out;
 		variables.stderr = createObject( "java", "java.lang.System" ).err;
