@@ -135,6 +135,27 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 			} );
 
+			// Skipped on Lucee: the async proxies see an empty application scope there even when they load the
+			// app context, so the difference cannot be observed this way
+			story(
+				story = "Ability to choose per task if schedule() loads the app context (COLDBOX-1494)",
+				skip  = server.keyExists( "lucee" ) && !server.keyExists( "boxlang" ),
+				body  = function(){
+					it( "uses the loadAppContext argument, even when the executor loads the app context", function(){
+						expect( countReportedErrors( true, false ) ).toBe( 0 )
+					} )
+
+					it( "uses the loadAppContext argument, even when the executor does not load the app context", function(){
+						expect( countReportedErrors( false, true ) ).toBe( 1 )
+					} )
+
+					it( "uses the executor's value when the argument is not passed", function(){
+						expect( countReportedErrors( true ) ).toBe( 1 )
+						expect( countReportedErrors( false ) ).toBe( 0 )
+					} )
+				}
+			);
+
 			story( "Ability to use a builder to schedule tasks", function(){
 				it( "can use the builder to schedule a one-time task", function(){
 					var scheduler  = asyncManager.newScheduledExecutor( "myExecutor" );
@@ -228,6 +249,67 @@ component extends="tests.specs.async.BaseAsyncSpec" {
 				} );
 			} );
 		} );
+	}
+
+	/**
+	 * Schedules a task that fails and counts how often the failure reaches the application's
+	 * onException interception point. The async proxies only report it when they load the app context.
+	 *
+	 * @executorValue The loadAppContext value of the executor
+	 * @taskValue     The loadAppContext value to pass to schedule(), not passed when omitted
+	 */
+	private numeric function countReportedErrors( required boolean executorValue, boolean taskValue ){
+		var marker   = "COLDBOX-1494 #createUUID()#"
+		var tally    = { "count" : 0 }
+		var original = structKeyExists( application, "wirebox" ) ? application.wirebox : ""
+		var executor = asyncManager.newScheduledExecutor( name: marker, loadAppContext: arguments.executorValue )
+		var options  = {
+			task : function(){
+				throw( message = marker )
+			}
+		}
+		if ( structKeyExists( arguments, "taskValue" ) ) {
+			options.loadAppContext = arguments.taskValue
+		}
+
+		application.wirebox = {
+			getEventManager : function(){
+				return {
+					announce : function( state, data ){
+						// Other background threads of the test app can report errors too
+						if ( data.exception.message == marker ) {
+							tally.count++
+						}
+					}
+				}
+			},
+			getLogBox : function(){
+				return {
+					getRootLogger : function(){
+						return {
+							error : function(){
+							}
+						}
+					}
+				}
+			}
+		}
+
+		try {
+			var future = executor.schedule( argumentCollection = options )
+			// The failure is reported before get() throws it
+			expect( function(){
+				future.get()
+			} ).toThrow()
+			return tally.count
+		} finally {
+			if ( isSimpleValue( original ) ) {
+				structDelete( application, "wirebox" )
+			} else {
+				application.wirebox = original
+			}
+			asyncManager.deleteExecutor( marker )
+		}
 	}
 
 }
